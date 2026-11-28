@@ -1,5 +1,7 @@
 // ===================== UTILITÀ =====================
 const $=s=>document.querySelector(s);
+const ICP={eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',camera:'<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',check:'<path d="M20 6 9 17l-5-5"/>',lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',shuffle:'<path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',bulb:'<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/>',pencil:'<path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2 2.5 21.5l5.3-1.3z"/>',play:'<path d="M6 3l14 9-14 9z" fill="currentColor"/>',download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/>',skip:'<path d="M5 4l10 8-10 8z" fill="currentColor"/><path d="M19 5v14"/>',undo:'<path d="M3 12a9 9 0 1 0 9-9 9.8 9.8 0 0 0-6.7 2.7L3 8"/><path d="M3 3v5h5"/>'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICP[n]}</svg>`;
 const fmt=(x,d=2)=>x==null||isNaN(x)?'-':Number(x).toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d});
 const f0=x=>fmt(x,0),f1=x=>fmt(x,1),f2=x=>fmt(x,2),f3=x=>fmt(x,3);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -44,3 +46,4 @@ function svgToPng(fig,scale=2){
   });
 }
 
+const sg=v=>v==null?'':String(v).replace(/^-/,'−');

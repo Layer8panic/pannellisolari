@@ -30,7 +30,7 @@ const INS_L = [0.030,0.032,0.034,0.036,0.038,0.040,0.042,0.044,0.046,0.048,0.050
 const INS_C = ['< 20','20–39','40–59','60–79','80–99','≥ 100'];
 const INS_T = [[13,19,26,33,37,40],[14,21,29,36,40,44],[15,23,31,39,44,48],[17,25,34,43,47,52],[18,28,37,46,51,56],[20,30,40,50,55,60],[22,32,43,54,59,64],[24,35,46,58,63,69],[26,38,50,62,68,74],[28,41,54,66,72,79],[30,44,58,71,77,84]];
 const INS_MAT = {
-  nbr:{n:'Gomma nitrilica (NBR)',l:0.035,tmax:105,d:'Isolante più usato. Ottima flessibilità, ma regge ~105 °C: va bene sui tratti interni lontani dai collettori.'},
+  nbr:{n:'Gomma nitrilica (NBR)',l:0.035,tmax:105,d:'Scelta della traccia. Ottima flessibilità, ma regge ~105 °C: va bene sui tratti interni lontani dai collettori.'},
   epdm:{n:'EPDM alta temperatura',l:0.040,tmax:175,d:'Specifico per il solare: resiste a 150–175 °C, adatto vicino ai collettori dove si arriva in stagnazione.'},
   lana:{n:'Lana di roccia + lamierino',l:0.040,tmax:250,d:'Resiste a temperature altissime, richiede rivestimento rigido (alluminio) per esterno.'},
   pu:{n:'Poliuretano espanso',l:0.030,tmax:110,d:'Molto isolante, ma limite termico basso per il circuito solare.'}
@@ -123,7 +123,31 @@ function makeTheme(){
     windows:2+Math.floor(R()*2),door:R()<.5,label:pk(['pill','box','tag']),grid:pk(['grid','dots','plain']),tankCol:pk([['#e94b35','#f4a259','#3a86ff'],['#d62828','#f77f00','#277da1'],['#e63946','#ffb703','#219ebc']]),
     hand:R()<.5, view:Math.floor(R()*3)
   };
+  // varianti per i disegni: caldo sempre su toni di rosso/arancio, freddo sempre su toni di blu
+  Object.assign(t,{
+    hot:pk(['#e0482f','#d62828','#e4572e','#c0392b','#ef4444','#dc2f02','#b91c1c','#e85d04','#d9412b','#f0533a']),
+    cold:pk(['#2f7fd8','#1c7ed6','#2563eb','#1d4ed8','#0284c7','#3b82f6','#0369a1','#2b6cb0','#1e88e5','#0e6fd1']),
+    hotMid:pk(['#f28b30','#f4a259','#fb8500','#f59e0b','#f97316','#f6a04d','#ee9b00']),
+    panel:pk([['#2d5aa8','#173a78','#0e2550'],['#2a4f8f','#1a3566','#0c1f42'],['#305f9e','#1b3f73','#10284d'],['#24508c','#163463','#0b1d3d'],['#3b5fa0','#20407a','#132a55']]),
+    ink:pk(['#13294b','#1d2433','#22303f','#1e293b','#2a2540','#16324f','#263238']),
+    coil:pk(['#b8732e','#c27c3a','#a8652a','#d08a43','#b5652b']),
+    tankR:pk([.55,.65,.75,.85,.95]),tankK:pk([.92,1,1.06]),pipeK:pk([.8,.9,1,1.1,1.2]),
+    infoA:pk(['#2a5aa0','#1f6fb2','#3a4fa3','#2563eb','#1e5a8a']),infoW:pk(['#c2410c','#b4521f','#d9480f','#c0392b','#b45309']),infoG:pk(['#14965c','#1f7a4d','#15803d','#2e8b57','#0f766e']),
+    infoP:pk(['#5b4a9e','#7c3aed','#6d28d9','#475569','#0e7490']),
+    sunR:pk([22,26,30]),figFont:pk(['Arial, Helvetica, sans-serif','Segoe UI, Arial, sans-serif','Calibri, Arial, sans-serif','Tahoma, Arial, sans-serif','Trebuchet MS, Arial, sans-serif','Franklin Gothic Book, Arial, sans-serif']),flip:R()<.5,roofTex:pk(['tile','lines','seam']),
+    roof:pk(['#b5523b','#9c4130','#6b7380','#a65a3a','#7c3a2c','#8a4b38','#4b5563','#8c2d19','#92400e','#57534e','#a0522d','#5b6b7a']),
+    wall:pk(['#f4ead7','#f8f3ea','#efdcbf','#f2ddd2','#e6eef0','#f1e6c8','#eae2d6','#f3e9e0','#e4ecf2','#f2e3cf','#efe9df']),plates:pk([5,6,7,8]),bgTone:pk(['#ffffff','#fbfcfe','#fdfbf6','#f8fafc'])
+  });
+  t.tankCol=[t.hot,t.hotMid,t.cold];
   t.wall2=shade(t.wall,-0.12);t.roof2=shade(t.roof,-0.18);t.accent2=shade(t.accent,0.35);
   return t;
 }
 function shade(hex,p){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=x=>Math.round(clamp(p<0?x*(1+p):x+(255-x)*p,0,255));return '#'+((1<<24)+(f(r)<<16)+(f(g)<<8)+f(b)).toString(16).slice(1)}
+
+// ===================== AGGIUNTE PER IL PERCORSO SEMPLIFICATO =====================
+// provincia -> regione e zona (Italia Nord/Centro/Sud della tabella dei coefficienti)
+const PROVINCE=Object.fromEntries(Object.entries(REGIONI).flatMap(([r,v])=>Object.keys(v.p).map(p=>[p,{reg:r,z:v.z,lat:v.lat}])));
+// temperatura minima da cui proteggere il circuito con l'antigelo, per zona (come nel modello: Sicilia → −8 °C)
+const ZONA_GELO={Nord:-20,Centro:-15,Sud:-8};
+// litri contenuti nello scambiatore a piastre (dalla scheda tecnica: 24 ÷ 30 l)
+const VSC_OPZ=[24,27,30];

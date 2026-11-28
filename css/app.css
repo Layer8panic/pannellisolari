@@ -224,6 +224,24 @@ aside button.lock{opacity:.5}aside button.lock .d{background:transparent}
 .chipv.scan{background:#ffd24a;border-color:#d98a0b}.chipv.seen{opacity:.45;text-decoration:line-through}.chipv.pk{background:#14965c;color:#fff;border-color:#14965c}
 .tact{margin-top:10px}
 @media (prefers-reduced-motion:reduce){.board span,.board .n,.tt .pop,.pill.flash{animation:none}}
+/* scelta già fatta: pulsante per cambiarla */
+.task.done .tdx{flex:1;min-width:0}.task.done .chg{flex:none;align-self:center;padding:5px 10px;font-size:12.5px}
+.fb .btn.sm{margin-left:6px;vertical-align:middle}
+/* checklist ui-ux-pro-max: icone SVG, focus visibile, puntatore, movimento ridotto */
+.ic{display:inline-block;vertical-align:-.14em;flex:none}
+button,.opt,.chipv,summary,[data-go],[data-view]{cursor:pointer}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid #f5a524;outline-offset:2px}
+input:focus-visible,select:focus-visible{outline:3px solid #f5a524;outline-offset:1px}
+.btn,.opt,.tbtn,aside.nav button{transition:background-color .2s ease-out,border-color .2s ease-out,box-shadow .2s ease-out,transform .15s ease-out}
+.btn:active,.opt:active{transform:translateY(1px)}
+[data-skip]{animation:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* spiegazione di ogni passo */
+.why{background:#f3f7ff;border:1px solid #d7e3fb;border-left:4px solid #2a5aa0;border-radius:10px;padding:9px 12px;margin:8px 0 10px;font-size:14.5px;line-height:1.5;color:#1d2433}
+.why b:first-child{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#2a5aa0;margin-bottom:2px}
+.tips{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media (max-width:700px){.tips{grid-template-columns:1fr}}
+
 /* v6: percorso ragionato */
 .cnt{font-size:12px;background:var(--soft);color:var(--navy2);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
 .tbar{height:6px;background:#e8edf5;border-radius:999px;overflow:hidden;margin:8px 0 6px}.tbar i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),#5fd39a);border-radius:999px;transition:width .6s cubic-bezier(.2,.8,.2,1);position:relative;overflow:hidden}
@@ -249,7 +267,7 @@ input.slot:focus{outline:0;border-color:var(--sun);box-shadow:0 0 0 3px rgba(245
 .narr.no{background:#fdeeee;color:#a52a2a}.narr.yes{background:#e2f5eb;color:#0f7a4b}
 .chipv{cursor:pointer}.chipv:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(0,0,0,.08)}.chipv.wrongc{background:#ffd6d6;animation:shk .35s}
 .task.done.helped{background:#fff8eb;border-color:#f3dfb4}.task.done.helped .ck{background:#d98a0b}.task.done .hl{font-size:12px;color:#a5560b;font-weight:700}
-.task.done .why{display:block;color:#0f7a4b;font-size:12.5px;margin-top:2px}
+.task.done .okw{display:block;color:#0f7a4b;font-size:12.5px;margin-top:2px}
 .task.cur.lampo{border-color:var(--sun);background:linear-gradient(180deg,#fffaf0,#fff)}.task.cur.lampo .tn{background:var(--sun);color:#2b1b00}
 .task.done.lampo{background:#fffbf2;border-color:#f6e2b8}
 .opts.lampo .opt{flex:1 1 220px}
@@ -279,3 +297,8 @@ body.running .navb .btn,body.running .mnav .btn{opacity:.6}
 @media (prefers-reduced-motion:reduce){.dnew [pathLength]{animation:none;stroke-dashoffset:0}.dnew [stroke-dasharray]{animation:none;opacity:1}.dnew text{animation:none;opacity:1}.av,.bub,.tbar i::after,.prog i::after{animation:none}}
 .testa{border-left:5px solid var(--sun);background:linear-gradient(90deg,#fffaf0,#fff 40%)}.testa summary{cursor:pointer;font-weight:800;color:var(--navy)}.testa ol{margin:10px 0 0;padding-left:22px}.testa li{margin:5px 0}
 .testa ol.metodo li::marker{color:var(--sun);font-weight:800}
+.testa .sch{display:grid;gap:10px;margin-top:10px}.testa .sch b{display:block;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--navy2);margin-bottom:2px}.testa .sch p{margin:0}.testa .sch ul,.testa .sch ol{margin:2px 0 0;padding-left:20px}.testa .sch li{margin:3px 0}.testa .sch li span{color:var(--muted);font-size:13.5px}
+.tpinfo{background:#f1f7ff;border:1px solid #d3e3f7;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.5;margin-top:6px}
+
+.whyd{margin-top:4px;font-size:13px;color:#1f3d6e;background:#f3f7ff;border-radius:8px;padding:5px 8px}.whyd b{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:#2a5aa0;margin-right:4px}
+.btn .ic,.d .ic{vertical-align:-2px}

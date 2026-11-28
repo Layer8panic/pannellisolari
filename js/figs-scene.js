@@ -1,5 +1,5 @@
 // ===================== FIGURE PERSONALIZZATE (parte 1) =====================
-function svgWrap(w,h,body,defs=''){return {w,h,svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="Arial, Helvetica, sans-serif"><defs>${defs}</defs>${body}</svg>`}}
+function svgWrap(w,h,body,defs=''){return {w,h,svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="${(TH&&TH.figFont)||'Arial, Helvetica, sans-serif'}"><defs>${defs}</defs>${body}</svg>`}}
 const P2=(a)=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
 function Lbl(x,y,t,o={}){
   const fs=o.s||12,w=String(t).length*fs*0.56+18,h=fs+11,a=o.a||'middle',x0=a==='middle'?x-w/2:a==='end'?x-w:x,st=o.st||TH.label;
@@ -26,9 +26,10 @@ function panelPoly(pts,id,frame){const [a,b,c,d]=pts;let s=`<polygon points="${P
 
 // ---------- scena 3D della casa (copertina, tetto, quote) ----------
 function sceneHouse(D,o={}){
-  const id=++UID,W=900,H=560,L=o.L,cut=o.cut!==false,dims=!!o.dims,piani=clamp(S.piani||2,1,3);
-  const yB=478,gH=195,upH=80,wallH=gH+(piani-1)*upH,yT=yB-wallH,yG=yB-gH,x0=200,x1=680,dx=120,dy=-74;
-  const tilt=D.tilt||30,h=clamp(Math.tan(rad(tilt))*70,20,Math.min(120,yT+dy/2-24)),ov=18,flat=S.roof==='piano';
+  const id=++UID,W=900,H=560,L=o.L,cut=o.cut!==false,dims=!!o.dims,piani=clamp(Math.round(+S.piani||2),1,6);
+  const yB=478,wallH=cut&&piani>1?Math.min(300,195+(piani-1)*55):piani===1?140:piani===2?205:Math.min(300,245+(piani-3)*22),yT=yB-wallH,fh=wallH/piani,
+   g0=cut&&piani>1?195:fh,up=piani>1?(wallH-g0)/(piani-1):0,slabY=p=>yB-g0-(p-1)*up,x0=200,x1=680,dx=120,dy=-74;
+  const tilt=D.tilt||30,h=clamp(Math.tan(rad(tilt))*70,20,120),ov=18,flat=S.roof==='piano';
   const E1=[x0-ov,yT+6],E2=[x1+ov,yT+6],R1=[x0-ov+dx/2,yT+dy/2-h],R2=[x1+ov+dx/2,yT+dy/2-h];
   let defs=SHF(id)+`<linearGradient id="sky${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${TH.sky[0]}"/><stop offset="1" stop-color="${TH.sky[1]}"/></linearGradient>
    <linearGradient id="pg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#244a8f"/><stop offset=".55" stop-color="#14305e"/><stop offset="1" stop-color="#0d2247"/></linearGradient>
@@ -39,17 +40,20 @@ function sceneHouse(D,o={}){
   let b=`<rect width="${W}" height="${H}" fill="url(#sky${id})"/>`;
   const sx=W*(0.7+TH.sunX),sy=70;b+=sunRays(sx,sy,26,L);
   const R=rngFrom(hashStr(seedStr()+'cl'));for(let i=0;i<TH.clouds;i++)b+=cloud(360+R()*300,40+R()*70,0.7+R()*0.6);
-  b+=`<rect y="${yB-6}" width="${W}" height="${H-yB+6}" fill="${TH.grass}"/><path d="M0 ${yB-6} Q ${W/2} ${yB-22} ${W} ${yB-6}" fill="${shade(TH.grass,.1)}"/>`;
+  const gH=yB+dy-26;b+=`<rect y="${gH}" width="${W}" height="${H-gH}" fill="${TH.grass}"/><rect y="${gH}" width="${W}" height="10" fill="${shade(TH.grass,-.12)}" opacity=".35"/><rect y="${yB+8}" width="${W}" height="${H-yB-8}" fill="${shade(TH.grass,.08)}" opacity=".5"/>`;
+  b+=`<polygon points="${P2([[x0-14,yB+4],[x1+14,yB+4],[x1+dx+30,yB+dy+2],[x0+dx+10,yB+dy+2]])}" fill="#203018" opacity=".22"/>`;
   const RT=rngFrom(hashStr(seedStr()+'tr'));for(let i=0;i<TH.trees;i++){const left=i%2===0;b+=tree(left?40+RT()*110:830+RT()*50,yB+4,0.8+RT()*0.5,i+Math.floor(RT()*3))}
   if(TH.garage)b+=`<polygon points="${P2([[x0-120,yB],[x0,yB],[x0,yB-90],[x0-120,yB-90]])}" fill="${TH.wall2}" stroke="#9b8c70"/><polygon points="${P2([[x0-130,yB-90],[x0+6,yB-90],[x0+6,yB-100],[x0-130,yB-100]])}" fill="${TH.roof2}"/><rect x="${x0-105}" y="${yB-66}" width="88" height="66" fill="#d9dde3" stroke="#8a929d"/>${[1,2,3,4].map(k=>`<line x1="${x0-105}" x2="${x0-17}" y1="${yB-66+k*13}" y2="${yB-66+k*13}" stroke="#aab1bb"/>`).join('')}`;
   // pareti
   b+=`<polygon points="${P2([[x1,yT],[x1+dx,yT+dy],[x1+dx,yB+dy],[x1,yB]])}" fill="${TH.wall2}" stroke="#8d7f66" stroke-width="1.5"/>`;
   if(!flat)b+=`<polygon points="${P2([[x1,yT],[x1+dx,yT+dy],[x1+dx/2,yT+dy/2-h]])}" fill="${shade(TH.wall2,-.05)}" stroke="#8d7f66" stroke-width="1.5"/>`;
   const ix=x0+12,iy=yT+12;
+  if(!cut){b+=`<polygon points="${P2([[x0,yT],[x1,yT],[x1,yB],[x0,yB]])}" fill="${TH.wall}"/>`;for(let p=1;p<piani;p++){const y=slabY(p);b+=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${shade(TH.wall,-.18)}" stroke-width="3"/><line x1="${x1}" y1="${y}" x2="${x1+dx}" y2="${y+dy}" stroke="${shade(TH.wall2,-.15)}" stroke-width="2"/>`}}
   if(cut){
     b+=`<polygon points="${P2([[x0,yT],[x0+dx,yT+dy],[x1+dx,yT+dy],[x1+dx,yB+dy],[x0+dx,yB+dy],[x0,yB]])}" fill="${shade(TH.wall,.35)}"/>`;
     b+=`<polygon points="${P2([[x0,yT],[x0+dx,yT+dy],[x0+dx,yB+dy],[x0,yB]])}" fill="${shade(TH.wall,-.06)}"/>`;
     b+=`<polygon points="${P2([[x0,yB],[x0+dx,yB+dy],[x1+dx,yB+dy],[x1,yB]])}" fill="#d9c9a8"/>`;
+    for(let p=1;p<piani;p++){const y=slabY(p);b+=`<polygon points="${P2([[x0,y],[x0+dx,y+dy],[x1+dx,y+dy],[x1,y],[x1,y+7],[x0,y+7]])}" fill="${shade(TH.wall,-.22)}" opacity=".55"/><line x1="${x0}" y1="${y+3}" x2="${x1}" y2="${y+3}" stroke="#7d6f56" stroke-width="7"/>`}
     // pavimento radiante
     const fp=(u,v)=>[x0+u*(x1-x0)+v*dx,yB+v*dy];let d='';
     for(let k=0;k<9;k++){const u1=0.55+k*0.05;d+=`${k?'L':'M'}${fp(u1,0.12)} L${fp(u1,0.88)} L${fp(u1+0.025,0.88)} L${fp(u1+0.025,0.12)}`}
@@ -72,13 +76,8 @@ function sceneHouse(D,o={}){
     else{const u=u0+c*(wu+gapu),v=v0+r*(hv+gapv),P=(uu,vv)=>[E1[0]+uu*(E2[0]-E1[0])+vv*(R1[0]-E1[0]),E1[1]+vv*(R1[1]-E1[1])];pts=[P(u,v),P(u+wu,v),P(u+wu,v+hv),P(u,v+hv)];}
     panelsPts.push(pts);b+=panelPoly(pts,id,frame);}}
   if(L&&!flat)b+=`<g class="pulse" opacity=".35">${panelsPts.map(p=>`<polygon points="${P2(p)}" fill="#bfe1ff"/>`).join('')}</g>`;
-  const win=(wx,wy)=>`<rect x="${wx}" y="${wy}" width="34" height="40" fill="#cfe5f7" stroke="#55606f" stroke-width="2"/><line x1="${wx+17}" y1="${wy}" x2="${wx+17}" y2="${wy+40}" stroke="#55606f"/>`;
-  const winX=i=>x0+40+i*((x1-x0-80)/(TH.windows+0.6)),floorBot=p=>p===0?yB:yG-(p-1)*upH,floorH=p=>p===0?gH:upH;
-  if(cut&&piani>1){b+=`<rect x="${x0}" y="${yT}" width="${x1-x0}" height="${yG-yT}" fill="${TH.wall}" stroke="#8d7f66" stroke-width="2"/>`;
-    for(let p=1;p<piani;p++){for(let i=0;i<TH.windows+1;i++)b+=win(winX(i),floorBot(p)-floorH(p)/2-20);if(p>1)b+=`<line x1="${x0}" x2="${x1}" y1="${floorBot(p)}" y2="${floorBot(p)}" stroke="#b5a88c" stroke-width="2"/>`}
-    b+=`<rect x="${x0-4}" y="${yG-6}" width="${x1-x0+8}" height="12" fill="#b9ad95" stroke="#7d6f56"/>`}
   // finestre e porta (se non sezione)
-  if(!cut){for(let p=0;p<piani;p++)for(let i=0;i<TH.windows+1;i++){const wx=winX(i),wy=floorBot(p)-floorH(p)/2-20-(p===0?10:0);b+=`<rect x="${wx}" y="${wy}" width="34" height="40" fill="#cfe5f7" stroke="#55606f" stroke-width="2"/><line x1="${wx+17}" y1="${wy}" x2="${wx+17}" y2="${wy+40}" stroke="#55606f"/>`}
+  if(!cut){for(let p=0;p<piani;p++)for(let i=0;i<TH.windows+1;i++){const wx=x0+40+i*((x1-x0-80)/(TH.windows+0.6)),wh=Math.min(40,fh*.55),wy=yB-p*fh-fh/2-wh/2-(p?0:8);if(!p&&TH.door&&Math.abs(wx+17-(x0+x1)/2)<46)continue;b+=`<rect x="${wx}" y="${wy}" width="34" height="${wh}" fill="#cfe5f7" stroke="#55606f" stroke-width="2"/><line x1="${wx+17}" y1="${wy}" x2="${wx+17}" y2="${wy+wh}" stroke="#55606f"/>`}
     if(TH.door)b+=`<rect x="${(x0+x1)/2-20}" y="${yB-64}" width="40" height="64" fill="#8b5e3c" stroke="#5c3b22"/>`;
     b+=`<rect x="${x0}" y="${yT}" width="${x1-x0}" height="${yB-yT}" fill="none" stroke="#8d7f66" stroke-width="2"/>`}
   else{b+=`<path d="M${x0},${yB} L${x0},${yT} L${x1},${yT} L${x1},${yB}" fill="none" stroke="#7d6f56" stroke-width="7"/>`}
@@ -90,7 +89,6 @@ function sceneHouse(D,o={}){
     const top=panelsPts.length?panelsPts[panelsPts.length-1]:[[x0+200,yT-40]];const pOut=top[2]||top[0],pIn=panelsPts[0]?panelsPts[0][0]:[x0+150,yT];
     b+=LN(`M${pOut[0]},${pOut[1]} L${pOut[0]+20},${pOut[1]} L${t1x+30},${yT+30} L${t1x+30},${fl-110}`,TH.hot,1,L,4);
     b+=LN(`M${t1x-30},${fl-60} L${t1x-40},${fl-60} L${t1x-40},${yT+40} L${pIn[0]},${pIn[1]}`,TH.cold,1,L,4);
-
     b+=tank(t1x,64,150)+tank(t2x,60,140);
     b+=`<rect x="${hx-14}" y="${fl-82}" width="28" height="56" rx="3" fill="#aab3c0" stroke="#5d6774"/>${[0,1,2,3,4].map(i=>`<line x1="${hx-10+i*5}" y1="${fl-78}" x2="${hx-10+i*5}" y2="${fl-30}" stroke="#5d6774"/>`).join('')}`;
     b+=LN(`M${t1x+32},${fl-90} L${hx-14},${fl-70}`,TH.hot,1,L,3)+LN(`M${hx+14},${fl-40} L${t2x-30},${fl-40}`,TH.hot,1,L,3);
@@ -99,7 +97,7 @@ function sceneHouse(D,o={}){
     b+=`<rect x="${x0+300}" y="${fl-178}" width="34" height="26" rx="3" fill="#33405a"/><rect x="${x0+304}" y="${fl-174}" width="26" height="9" fill="#9fe0b0"/>`;
     b+=`<path d="M${x0+20},${fl-40} l0,-24 l16,0" stroke="#7a8696" stroke-width="4" fill="none"/><path d="M${x0+36} ${fl-64} q4,8 0,14" stroke="${TH.cold}" stroke-width="2" fill="none"/>`;
     const B1=yB+32,B2=yB+62;
-    lab+=lead(t1x-26,fl-110,x0-70,fl-112)+Lbl(x0-70,fl-118,`Accumulo solare ${D.Vtank||''} l`,{f:'sh'+id,s:11.5});
+    lab+=lead(t1x-20,fl-140,x0-70,fl-170)+Lbl(x0-70,fl-176,`Accumulo solare ${D.Vtank||''} l`,{f:'sh'+id,s:11.5});
     lab+=lead(x0+317,fl-165,x1+60,fl-215)+Lbl(890,fl-221,'Centralina differenziale',{f:'sh'+id,s:11,a:'end'});
     lab+=lead(cx+60,fl-120,x1+60,fl-140)+Lbl(890,fl-146,'Caldaia di integrazione',{f:'sh'+id,s:11,a:'end'});
     lab+=lead(t2x,fl,t2x,B1-14)+Lbl(t2x,B1,'Accumulo combinato',{f:'sh'+id,s:11});
@@ -109,11 +107,8 @@ function sceneHouse(D,o={}){
   if(panelsPts.length){const p=panelsPts[Math.floor(panelsPts.length/2)][3];lab+=lead(p[0],p[1],p[0]-40,p[1]-56)+Lbl(p[0]-40,p[1]-62,`${N} pannelli ${D.P.n.replace('Pannello dalla scheda tecnica','solari termici')}`,{f:'sh'+id})}
   // quote
   if(dims&&!flat){
-    const a=[x0,yB+20],c2=[x1,yB+20];
-    b+=`<line x1="${a[0]}" y1="${a[1]}" x2="${c2[0]}" y2="${c2[1]}" stroke="#1d2433" stroke-width="1.4" marker-start="url(#ar${id})" marker-end="url(#ar${id})"/>`;
+    const off=20,a=[E1[0],E1[1]+off],c2=[E2[0],E2[1]+off];
     defs+=`<marker id="ar${id}" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8z" fill="#1d2433"/></marker>`;
-    lab+=`<line x1="${x0}" y1="${yB}" x2="${x0}" y2="${yB+26}" stroke="#1d2433"/><line x1="${x1}" y1="${yB}" x2="${x1}" y2="${yB+26}" stroke="#1d2433"/>`+Lbl((a[0]+c2[0])/2,a[1]+26,`larghezza falda ${f2(D.roofW)} m`,{s:12});
-    lab+=`<line x1="${E1[0]-14}" y1="${E1[1]}" x2="${R1[0]-14}" y2="${R1[1]}" stroke="#1d2433" stroke-width="1.4" marker-start="url(#ar${id})" marker-end="url(#ar${id})"/>`+(()=>{const my=(E1[1]+R1[1])/2,mx=(E1[0]+R1[0])/2-14,ly=Math.max(my,175);return (ly!==my?lead(mx,my,E1[0]-40,ly):'')+Lbl(E1[0]-40,ly,`falda ${f2(D.roofL)} m`,{s:11,a:'end'})})();
     {const ax=x1+dx/2,ay=yT+dy/2-h,a1=Math.atan2(dy,dx),a2=Math.atan2(ay-yT,ax-x1),r=40;lab+=`<path d="M${x1+r*Math.cos(a1)},${yT+r*Math.sin(a1)} A${r} ${r} 0 0 0 ${x1+r*Math.cos(a2)},${yT+r*Math.sin(a2)}" fill="none" stroke="#1d2433" stroke-width="2"/>`+lead(x1+30,yT-22,x1+70,yT-70)+Lbl(x1+90,yT-76,`inclinazione ${tilt}°`,{s:12,stroke:TH.hot})}
     const cx=80,cy=90,az=rad(D.az||0);lab+=`<g transform="translate(${cx},${cy})"><circle r="34" fill="#fff" stroke="#c9c1ad" stroke-width="2"/><text y="-20" text-anchor="middle" font-size="11" font-weight="bold" fill="#33405a">N</text><text y="30" text-anchor="middle" font-size="11" font-weight="bold" fill="#33405a">S</text><line x1="0" y1="0" x2="${-Math.sin(az)*26}" y2="${Math.cos(az)*26}" stroke="${TH.hot}" stroke-width="4" stroke-linecap="round"/><circle r="4" fill="${TH.hot}"/></g>`+Lbl(cx,cy+60,`falda verso ${S.dir||'Sud'}`,{s:11});
   }
@@ -220,7 +215,7 @@ function figDPR(D,hide=false){
   INS_C.forEach((c,j)=>{const x=lx+j*cw,sel=j===I.c;if(sel)b+=`<rect x="${x}" y="${ty-30}" width="${cw}" height="${11*rh+30}" fill="${TH.accent}" opacity=".12"/>`;b+=`<text x="${x+cw/2}" y="${ty-12}" font-size="11" font-weight="bold" fill="${sel?TH.accent:'#1d2433'}" text-anchor="middle">De ${xesc(c)}</text>`});
   INS_L.forEach((l,i)=>{const y=ty+i*rh,on=i===I.i0||i===I.i1;b+=`<rect x="12" y="${y}" width="${W-24}" height="${rh}" fill="${on?'#fff1c2':i%2?'#f7f9fc':'#fff'}"/><text x="${lx-10}" y="${y+15}" font-size="11.5" font-weight="bold" fill="#33405a" text-anchor="end">${f3(l)}</text>`;
     INS_T[i].forEach((v,j)=>{const x=lx+j*cw,pick=on&&j===I.c;if(pick)b+=`<rect x="${x+8}" y="${y+2}" width="${cw-16}" height="${rh-4}" rx="4" fill="${TH.accent}"/>`;b+=`<text x="${x+cw/2}" y="${y+15}" font-size="11.5" fill="${pick?'#fff':'#1d2433'}" font-weight="${pick?'bold':'normal'}" text-anchor="middle">${v}</text>`})});
-  b+=`<text x="14" y="${H-14}" font-size="11.5" font-weight="bold" fill="${TH.accent}">${hide?'Riga: λ del tuo isolante · colonna: diametro esterno del tubo':`λ = ${f3(D.lam)} · De ${f1(D.pipe.p.de)} mm → ${I.s} mm → commerciale ${D.insComm} mm`}</text>`;
+  b+=`<text x="14" y="${H-14}" font-size="11.5" font-weight="bold" fill="${TH.accent}">${hide?'Riga: λ del tuo isolante · colonna: diametro esterno del tubo':`λ = ${f3(D.lam)} · De ${f1(D.pipe.p.de)} mm → spessore ${I.s} mm`}</text>`;
   return svgWrap(W,H,b);
 }
 function figTab9(D,hide=false){

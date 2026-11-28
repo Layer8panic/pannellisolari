@@ -1,9 +1,9 @@
 // ===================== APP: STATO, CONTROLLI, PERCORSO RAGIONATO, EVENTI =====================
 const DEF={nome:'',cognome:'',classe:'V MAT 2026/2027',docente:'LILLO TIROLO',variant:0,step:0,vw:{},tk:{},bad:{},seen:{},fast:false,mine:{},dstep:{},
- edificio:'villetta',A:null,piani:2,regione:null,prov:null,Tp:null,roof:'falda',dir:'Sud',tilt:null,flatTilt:40,roofW:null,roofL:null,camino:true,
- pan:'rps254',cp:{...PANNELLI.custom},coef:null,orient:'V',rows:1,margin:0.5,rimp:12,Lone:null,pipeMat:null,insMat:'nbr',lam:0.035,insPos:'est',
- gtype:'propilenico',Hsc:null,Vsc:null,Hst:null,Pvs:6,kV:55,tank:'ss',dton:6,tmax:85};
-const KEY='pannellisolari-v6',OLDKEY='pannellisolari-v5';
+ edificio:'villetta',A:null,piani:2,prov:null,Tp:null,roof:'falda',dir:'Sud',tilt:null,flatTilt:40,camino:false,
+ pan:'rps254',cp:{...PANNELLI.custom},coef:null,orient:'V',rows:1,margin:0.5,Lone:null,pipeMat:null,insMat:'nbr',
+ gtype:'etilico',Hsc:null,Vsc:null,Hst:null,Pvs:5,kV:55,tank:'ss',dton:6,tmax:85};
+const KEY='pannellisolari-v7',OLDKEY='pannellisolari-none';
 const fresh=()=>JSON.parse(JSON.stringify(DEF));
 function loadState(){
   const rd=k=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'&&!Array.isArray(v)?v:null}catch(e){return null}};
@@ -11,7 +11,7 @@ function loadState(){
   const st={...fresh(),...(s||{})};
   for(const k of ['vw','tk','bad','seen','mine','dstep','cp'])if(!st[k]||typeof st[k]!=='object'||Array.isArray(st[k]))st[k]=k==='cp'?{...PANNELLI.custom}:{};
   if(!Number.isInteger(st.step))st.step=0;if(!Number.isInteger(st.variant)||st.variant<0)st.variant=0;
-  if(st.regione&&!REGIONI[st.regione]){st.regione=null;st.prov=null}if(st.prov&&(!st.regione||!(st.prov in REGIONI[st.regione].p)))st.prov=null;
+  if(st.prov&&!PROVINCE[st.prov])st.prov=null;
   return st}
 let S=loadState();
 let D=null,RUNNING=false,BUSY=false,_saveT=0;
@@ -20,7 +20,7 @@ function saveNow(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toas
 let _tw=false;function toastOnce(t){if(_tw)return;_tw=true;toast(t)}
 
 // ---------- controllo degli inserimenti ----------
-const VALID={A:[20,5000,'La superficie deve stare tra 20 e 5000 m².'],piani:[1,6,'I piani vanno da 1 a 6.',true],Tp:[-30,15,'In Italia la temperatura di progetto sta tra −30 e +15 °C.'],
+const VALID={A:[20,5000,'La superficie deve stare tra 20 e 5000 m².'],piani:[1,6,'I piani vanno da 1 a 6.',true],Tp:[-25,8,'La temperatura esterna di progetto è la minima invernale del comune: in Italia sta tra −25 e +8 °C. Non inserire la temperatura di oggi o una media.'],
  tilt:[5,70,'L’inclinazione del tetto va da 5° a 70°.'],roofW:[2,60,'La larghezza della falda va da 2 a 60 m.'],roofL:[2,40,'La lunghezza della falda va da 2 a 40 m.'],
  Lone:[1,100,'La distanza va da 1 a 100 m (solo andata).'],Hsc:[0,5000,'La perdita dello scambiatore va da 0 a 5000 mm c.a.'],Hst:[1,40,'L’altezza va da 1 a 40 m.'],Vsc:[0,200,'I litri dello scambiatore vanno da 0 a 200.']};
 const VALID_CP={Ar:[0.5,5,'La superficie di un pannello sta tra 0,5 e 5 m².'],vol:[0.3,15,'Il liquido contenuto sta tra 0,3 e 15 litri.'],Gp:[10,600,'La portata di prova sta tra 10 e 600 l/h.'],Hp:[1,3000,'La perdita sta tra 1 e 3000 mm c.a.'],maxV:[1,20,'Da 1 a 20 pannelli in fila.',true],lung:[500,3500,'La lunghezza sta tra 500 e 3500 mm.'],larg:[400,3000,'La larghezza sta tra 400 e 3000 mm.']};
@@ -71,7 +71,7 @@ function mineErr(st){if(!st.mine)return '';const t=String(S.mine[st.id]||'').tri
 function ownMissing(st){return (st.need||[]).filter(k=>NEED_STEP[k]===st.id&&fieldBad(k)&&!(k==='tilt'&&S.roof==='piano'))}
 function otherMissing(st){return (st.need||[]).filter(k=>NEED_STEP[k]!==st.id&&fieldBad(k)&&!(k==='tilt'&&S.roof==='piano'))}
 function stepBlock(st){return st.block&&!otherMissing(st).length?safe(()=>st.block(D),''):''}
-const BADSTEP={A:'casa',piani:'casa',Tp:'casa',tilt:'tetto',roofW:'tetto',roofL:'tetto',Lone:'tubi',Hsc:'pompa',Hst:'vaso',Vsc:'vaso'};
+const BADSTEP={A:'casa',piani:'casa',Tp:'casa',tilt:'tetto',Lone:'tubi',Hsc:'pompa',Hst:'vaso',Vsc:'vaso'};
 function stepBad(st){return Object.keys(S.bad).filter(k=>BADSTEP[k]===st.id)}
 function cpBad(){return S.pan==='custom'&&Object.keys(VALID_CP).some(k=>S.bad['cp_'+k])}
 function tasksDone(st){return !st.tasks||st.tasks.every(taskOk)}
@@ -97,7 +97,7 @@ function render(){
   else html+=`<div class="work ${st.tasks?'':'figfirst'}"><div><div id="usesBox"></div>${st.form?`<div class="card" id="formBox">${st.form(D)}</div>`:''}<div id="dyn"></div></div>${st.figs?`<div class="figcard" id="figc"></div>`:''}</div>`;
   html+=`<div class="navb"><button class="btn ghost" data-nav="-1" ${S.step?'':'disabled'}>← Indietro</button>${S.step<STEPS.length-1?`<button class="btn" id="nextBtn" data-nav="1">Avanti →</button>`:''}</div></div>`;
   $('#main').innerHTML=html;
-  $('#mnav').innerHTML=`<button class="btn ghost" data-nav="-1" ${S.step?'':'disabled'}>←</button><span class="ct">${S.step+1} / ${STEPS.length}</span>${S.step<STEPS.length-1?`<button class="btn" id="nextBtnM" data-nav="1">Avanti →</button>`:`<button class="btn sun" id="docBtn2">⬇ Word</button>`}`;
+  $('#mnav').innerHTML=`<button class="btn ghost" data-nav="-1" ${S.step?'':'disabled'}>←</button><span class="ct">${S.step+1} / ${STEPS.length}</span>${S.step<STEPS.length-1?`<button class="btn" id="nextBtnM" data-nav="1">Avanti →</button>`:`<button class="btn sun" id="docBtn2">${ic('download')} Word</button>`}`;
   _wasDone=stepDone(st);
   if(!om.length&&!st.report)refreshDyn();else{renderNav();updNext()}
   if(st.report)loadPhotos();
@@ -116,15 +116,14 @@ function refreshDyn(){
   let h='';const om=ownMissing(st),blk=stepBlock(st);
   if(st.id==='pannello'&&cpBad())h+=`<div class="note red">Alcuni dati del pannello non sono validi: correggi i campi in rosso.</div>`;
   if(blk)h+=`<div class="note red"><b>Attenzione.</b> ${blk}</div>`;
-  if(st.testa)h+=testaHTML(st);
+  if(st.scheda)h+=testaHTML(st);
   if(st.tasks){const cur=st.tasks.findIndex(t=>!taskOk(t)),nd=st.tasks.filter(taskOk).length;
     h+=`<div class="card"><div class="taskhead"><h4>Passo dopo passo <span class="cnt">${nd}/${st.tasks.length}</span></h4><label class="chk sm"><input type="checkbox" id="fastChk" ${S.fast?'checked':''}> animazioni veloci</label></div><div class="tbar"><i style="width:${nd/st.tasks.length*100}%"></i></div>`;
     st.tasks.forEach((t,i)=>{if(i<cur||cur<0)h+=doneTask(t);
       else if(i===cur)h+=om.length?`<div class="task next">Prima completa i dati qui sopra: ${om.map(k=>NEED_NAMES[k]).join(', ')}.</div>`:blk||stepBad(st).length?`<div class="task next">Correggi il problema segnalato e poi riprendiamo da qui.</div>`:curTask(t,i,st.tasks.length);
-      else h+=`<div class="task next">Passo ${i+1} · ${{num:'un calcolo da fare tu',cell:'una ricerca in tabella',read:'una lettura in tabella',list:'una misura in commercio',pick:t.lampo?'una verifica lampo':'una domanda per te'}[t.kind]}</div>`});
+      else h+=`<div class="task next">Passo ${i+1} · ${{num:'un calcolo da fare tu',cell:'una ricerca in tabella',read:'una lettura in tabella',list:'una misura in commercio',pick:t.lampo?'una verifica rapida':'una domanda di controllo'}[t.kind]}</div>`});
     h+='</div>';
     if(tasksDone(st)&&st.mine&&!blk)h+=mineHTML(st)}
-  if(st.paper&&!om.length)h+=`<details class="paper card" ${S.paperOpen?'open':''}><summary>✍️ Rifallo su carta e penna</summary><ol>${safe(()=>st.paper(D),[]).map(x=>`<li>${x}</li>`).join('')}</ol><p class="hint">Rifai la fase sul quaderno senza guardare lo schermo, poi confronta i risultati con quelli qui.</p></details>`;
   const gv=st.gives&&!blk&&!om.length?safe(()=>st.gives(D),null):null;
   if(gv&&stepDone(st))h+=`<div class="result"><h4>✔ Risultato di questa fase</h4><div class="rg">${gv.map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('')}</div></div>`;
   const ae=document.activeElement,aeSel=ae&&ae.dataset&&(ae.dataset.slot?`[data-slot="${ae.dataset.slot}"]`:ae.dataset.res?`[data-res="${ae.dataset.res}"]`:ae.dataset.mine?'[data-mine]':null);
@@ -133,8 +132,8 @@ function refreshDyn(){
   renderNav();updNext();save();
 }
 function doneTask(t){const s=S.tk[t.id]||{};let ans='';
-  if(t.kind==='pick'){const o=safe(()=>t.opts(D),[]).find(([v])=>String(v)===String(s.v));ans=o?o[1]:'';if(t.ok&&o)ans+=`<span class="why">${t.ok(D)}</span>`}else if(t.show)ans=safe(()=>t.show(D),'');else if(t.kind==='list')ans=listPick(t)+' '+(t.unit||'');
-  return `<div class="task done ${s.helped?'helped':''} ${t.lampo?'lampo':''}"><span class="ck">✔</span><div style="flex:1;min-width:0"><div>${strip(t.q(D))}</div>${ans?`<div class="ans">${ans}</div>`:''}${s.helped?'<div class="hl">svolto con il procedimento guidato: da ripetere sul quaderno</div>':''}</div>${t.kind==='pick'||t.kind==='num'?`<button class="btn sm ghost" data-tundo="${t.id}">${t.kind==='num'?'Rifai':'Cambia'}</button>`:''}</div>`}
+  if(t.kind==='pick'){const o=safe(()=>t.opts(D),[]).find(([v])=>String(v)===String(s.v));ans=o?o[1]:'';if(t.ok&&o)ans+=`<span class="okw">${t.ok(D)}</span>`}else if(t.show)ans=safe(()=>t.show(D),'');else if(t.kind==='list')ans=listPick(t)+' '+(t.unit||'');
+  return `<div class="task done ${s.helped?'helped':''} ${t.lampo?'lampo':''}"><span class="ck">✔</span><div style="flex:1;min-width:0"><div>${strip(t.q(D))}</div>${ans?`<div class="ans">${ans}</div>`:''}${s.helped?'<div class="hl">svolto con il procedimento guidato: da ripetere sul quaderno</div>':''}${t.why&&!t.lampo?`<div class="whyd"><b>Perché</b> ${safe(()=>t.why(D),'')}</div>`:''}</div>${t.kind==='pick'||t.kind==='num'?`<button class="btn sm ghost" data-tundo="${t.id}">${t.kind==='num'?'Rifai':'Cambia'}</button>`:''}</div>`}
 function listPick(t){const thr=t.thr(D),L=t.list(D);return L.find(v=>v>=thr-1e-9)??L[L.length-1]}
 function tblFor(t){return TABLES[t.table](D,{rowOn:t.rowOn?t.rowOn(D):undefined,colOn:t.colOn?t.colOn(D):undefined})}
 function symHTML(t,mode){const sl=t.slots(D),s=S.tk[t.id]||{},sv=s.sv||{};
@@ -146,7 +145,7 @@ function fOpts(t){const all=[[symOf(t),''],...altOf(t)],R=rngFrom(hashStr(seedSt
 function shuf(a,id){const R=rngFrom(hashStr(seedStr()+'#o'+id)),b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
 function symPlain(sym){return xesc(sym).replace(/\{(\w+)\}/g,'<i class="sv">$1</i>')}
 function curTask(t,i,n){const s=tkS(t.id);let body='';const miss=s.miss||0;
-  const showBtn=(lbl)=>miss>=3?`<button class="btn sm ghost" data-show="${t.id}">👀 ${lbl}</button>`:'';
+  const showBtn=(lbl)=>miss>=3?`<button class="btn sm ghost" data-show="${t.id}">${ic('eye')} ${lbl}</button>`:'';
   if(t.kind==='num'){const stg=s.stg||0;
     body+=`<div class="stages"><span class="${stg>0?'ok':'on'}">1 · Formula</span><span class="${stg>1?'ok':stg===1?'on':''}">2 · Dati</span><span class="${stg>2?'ok':stg===2?'on':''}">3 · Conto</span></div>`;
     if(stg===0){body+=`<p class="sq">Quale formula usi? Leggi cosa vuol dire ogni lettera.</p>${legendHTML(t)}<div class="fopts">${fOpts(t).map(([j,[f]])=>`<button class="fopt ${s.fw&&s.fw.includes(j)?'no':''}" data-fopt="${t.id}" data-j="${j}">${symPlain(f)}</button>`).join('')}</div>`;
@@ -156,18 +155,23 @@ function curTask(t,i,n){const s=tkS(t.id);let body='';const miss=s.miss||0;
       <div class="tact"><button class="btn" data-chkslots="${t.id}">Controlla i numeri</button></div>`;if(s.smsg)body+=`<div class="fb no">${s.smsg}</div>`}
     if(stg===2){body+=`<div class="board static"><div class="l1">${symHTML(t,'val')}</div></div><p class="sq">Ora fai il conto (anche con la calcolatrice) e scrivi il risultato.</p>
       <div class="resrow"><input class="resin ${s.rmsg?'err':''}" data-res="${t.id}" inputmode="decimal" autocomplete="off" maxlength="14" value="${xesc(s.rv||'')}" placeholder="risultato"><span class="u">${t.unit}</span><button class="btn" data-chkres="${t.id}">Controlla</button></div>
-      ${s.rmsg?`<div class="fb no">${s.rmsg}</div>`:''}${(s.tries||0)>=3?`<div class="tact"><button class="btn sm ghost" data-showcalc="${t.id}">👀 Mostrami il conto svolto</button></div>`:''}`}
+      ${s.rmsg?`<div class="fb no">${s.rmsg}</div>`:''}${(s.tries||0)>=3?`<div class="tact"><button class="btn sm ghost" data-showcalc="${t.id}">${ic('eye')} Mostrami il conto svolto</button></div>`:''}`}
     if(stg===3)body+=`<div class="board" id="bd-${t.id}"></div>`}
   if(t.kind==='cell'||t.kind==='read')body=`<div class="tblwrap" id="tb-${t.id}" data-tclick="${t.id}">${tblFor(t)}</div><div class="narr ${s.msg?'no':''}" id="nr-${t.id}">${s.msg||'👆 Tocca tu la cella giusta nella tabella.'}</div><div class="tact">${showBtn('Mostrami come si fa')}</div>`;
   if(t.kind==='list')body=`<div class="chips" id="ls-${t.id}">${t.list(D).map(v=>`<button class="chipv" data-chip="${t.id}" data-v="${v}">${fmt(v,0)} ${t.unit||''}</button>`).join('')}</div><div class="narr ${s.msg?'no':''}" id="nr-${t.id}">${s.msg||`Valore da raggiungere: <b>${fmt(t.thr(D),1)} ${t.unit||''}</b>. Tocca la misura giusta.`}</div><div class="tact">${showBtn('Mostrami')}</div>`;
   if(t.kind==='pick'){const OP=t.correct?shuf(t.opts(D),t.id):t.opts(D);body=`<div class="opts ${t.lampo?'lampo':''}">${OP.map(([v,l,sm])=>`<button class="opt ${String(s.v)===String(v)?'sel':''}" data-topt="${t.id}" data-val="${xesc(v)}">${l}${sm?`<small>${sm}</small>`:''}</button>`).join('')}</div>`;
     if(s.v!=null&&!taskOk(t))body+=`<div class="fb no">${t.bad?t.bad(D):'Non è questa: riprova.'}</div>`;
-    if(s.help&&t.help)body+=`<div class="fb help">💡 ${t.help(D)}</div>`;
-    if(t.help)body+=`<div class="tact"><button class="btn sm ghost" data-thelp="${t.id}">💡 ${s.help?'Nascondi l’aiuto':'Aiutami a ragionare'}</button></div>`}
+    if(s.help&&t.help)body+=`<div class="fb help">${ic('bulb')} ${t.help(D)}</div>`;
+    if(t.help)body+=`<div class="tact"><button class="btn sm ghost" data-thelp="${t.id}">${ic('bulb')} ${s.help?'Nascondi il suggerimento':'Suggerimento'}</button></div>`}
   return `<div class="task cur ${t.lampo?'lampo':''}" id="cur-${t.id}"><span class="tn">Passo ${i+1} di ${n}</span><div class="tq">${t.q(D)}</div>${body}</div>`}
-function testaHTML(st){const open=S.testaOpen??true;return `<details class="testa card" ${open?'open':''}><summary>🧠 Cosa ti deve girare in testa</summary><ol>${st.testa.map(x=>`<li>${x}</li>`).join('')}</ol>${st.id==='copertina'?`<p class="sq" style="margin-top:10px">Il metodo, in ogni fase e per qualsiasi caso:</p><ol class="metodo">${METODO.map(x=>`<li>${x}</li>`).join('')}</ol>`:''}</details>`}
+function testaHTML(st){const c=st.scheda,open=S.testaOpen??true,pr=c.proc?safe(()=>c.proc(D),[]):(st.paper?safe(()=>st.paper(D),[]):[]);
+  return `<details class="testa card" ${open?'open':''}><summary>Scheda della fase</summary><div class="sch"><div><b>Obiettivo</b><p>${c.ob}</p></div>
+  <div><b>Dati necessari e fonte</b><ul>${c.dati.map(([a,f])=>`<li>${a}${f?` <span>· ${f}</span>`:''}</li>`).join('')}</ul></div>
+  ${pr.length?`<div><b>Procedimento</b><ol>${pr.map(x=>`<li>${x}</li>`).join('')}</ol></div>`:''}
+  <div><b>Risultato atteso</b><p>${c.ris}</p></div>${c.poi?`<div><b>Dove si usa</b><p>${c.poi}</p></div>`:''}
+  ${st.id==='copertina'?`<div><b>Metodo di lavoro, valido per ogni fase</b><ol>${METODO.map(x=>`<li>${x}</li>`).join('')}</ol></div>`:''}</div></details>`}
 function mineHTML(st){const v=S.mine[st.id]||'',e=mineErr(st),w=words(v).length;
-  return `<div class="card mine ${e?'':'ok'}"><h4>✍️ Spiegalo con parole tue</h4><p class="sq">${st.mine.q}</p><textarea data-mine="${st.id}" rows="5" maxlength="1200" placeholder="${xesc(st.mine.start)}…">${xesc(v)}</textarea>
+  return `<div class="card mine ${e?'':'ok'}"><h4>Spiegazione personale</h4><p class="sq">${st.mine.q}</p><textarea data-mine="${st.id}" rows="5" maxlength="1200" placeholder="${xesc(st.mine.start)}…">${xesc(v)}</textarea>
    <div class="wc"><span id="mwc">${w} parole</span><span id="merr">${e?'⚠ '+e:'✔ Va bene: questo testo andrà nella tua relazione.'}</span></div></div>`}
 function figPanel(st){const vs=st.figs,i=clamp(S.vw[st.id]||0,0,vs.length-1),v=vs[i];
   const tabs=vs.length>1?`<div class="vtabs">${vs.map((x,j)=>`<button class="${j===i?'on':''}" data-view="${j}">${x.n}</button>`).join('')}</div>`:'';
@@ -179,10 +183,10 @@ function drawPanel(name){const G=DRAW[name],k=clamp(S.dstep[name]||0,0,G.steps.l
   <p class="hint">${G.tip}</p></div>`}
 function renderNav(){let h='',g='';const fo=firstOpen();
   STEPS.forEach((s,i)=>{if(s.grp!==g){g=s.grp;h+=`<div class="g">${g}</div>`}const dn=stepDone(s),lock=i>fo;
-    h+=`<button class="${i===S.step?'cur':''} ${dn?'done':''} ${lock?'lock':''}" data-go="${i}"><span class="d">${lock?'🔒':dn&&i!==S.step?'✓':i+1}</span>${s.t}</button>`});
+    h+=`<button class="${i===S.step?'cur':''} ${dn?'done':''} ${lock?'lock':''}" data-go="${i}"><span class="d">${lock?ic('lock'):dn&&i!==S.step?ic('check'):i+1}</span>${s.t}</button>`});
   const rows=[];STEPS.forEach(s=>{if(s.gives&&stepDone(s))safe(()=>s.gives(D),[]).forEach(r=>rows.push(r))});
-  if(rows.length)h+=`<div class="qnb"><h5>Il tuo quaderno</h5>${rows.slice(0,30).map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
-  h+=`<div class="qnb"><button data-reset="1"><span class="d">↺</span>Nuovo progetto</button></div>`;
+  if(rows.length)h+=`<div class="qnb"><h5>Riepilogo del progetto</h5>${rows.slice(0,30).map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
+  h+=`<div class="qnb"><button data-reset="1"><span class="d">${ic('undo')}</span>Nuovo progetto</button></div>`;
   $('#nav').innerHTML=h}
 function go(i,fromPop){if(RUNNING)return;i=clamp(i|0,0,STEPS.length-1);const fo=firstOpen();
   if(i>fo){const st=STEPS[fo];toast(fo===S.step?whyNotDone(st):`Prima completa la fase ${fo+1}: ${st.t}`);if(fo!==S.step)i=fo;else return}
@@ -249,7 +253,7 @@ function checkRes(id){const t=findTask(id);if(!t)return;const s=tkS(id),v=parseN
   s.tries=(s.tries||0)+1;const tr=safe(()=>t.traps?t.traps(D):[],[]).find(([x])=>Math.abs(v-x)<=Math.max(t.abs??0.05,(t.tol??0.01)*Math.abs(x)));
   if(tr)s.rmsg=tr[1];else if(v!==0&&(Math.abs(v*1000-exp)<=tol*1.5||Math.abs(v/1000-exp)<=tol*1.5||Math.abs(v*10-exp)<=tol*1.5||Math.abs(v/10-exp)<=tol*1.5))s.rmsg='Le cifre sono giuste ma la virgola è nel posto sbagliato: controlla le unità di misura e le divisioni.';
   else if(s.tries===1)s.rmsg='Non torna. Rifai il conto con calma: prima parentesi e potenze, poi moltiplicazioni e divisioni, infine le somme.';
-  else s.rmsg=t.mid?'💡 '+t.mid(D):'Ricontrolla il conto un pezzo alla volta.';
+  else s.rmsg=t.mid?'Suggerimento: '+t.mid(D):'Ricontrolla il conto un pezzo alla volta.';
   if(s.tries>=3)s.rmsg+=' Se vuoi, puoi vedere il conto svolto e poi ripeterlo sul quaderno.';
   refreshDyn();shake($('#cur-'+id))}
 function cellClick(t,el){const s=tkS(t.id),[r,c]=el.dataset.pos.split(',').map(Number),g=cellTarget(t),val=el.textContent.trim(),thr=t.thr?t.thr(D):null;
@@ -275,21 +279,21 @@ function idb(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej('n
 async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('f','readwrite');v==null?tx.objectStore('f').delete(k):tx.objectStore('f').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}
 async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const r=db.transaction('f').objectStore('f').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function loadPhotos(){for(const k of Object.keys(PH)){try{const v=await idbGet('ph_'+k);if(v!==undefined)PHOTOS[k]=v||null}catch(e){}const el=$('#ph_'+k);if(el)el.innerHTML=photoInner(k)}}
-function photoInner(k){const p=PHOTOS[k];return p?`<img src="${p.url}" alt="${PH[k]}"><button class="btn sm ghost" data-phdel="${k}">Togli</button>`:`<label class="btn sm ghost upl">📷 Carica la foto<input type="file" accept="image/*" data-photo="${k}" hidden></label>`}
+function photoInner(k){const p=PHOTOS[k];return p?`<img src="${p.url}" alt="${PH[k]}"><button class="btn sm ghost" data-phdel="${k}">Togli</button>`:`<label class="btn sm ghost upl">${ic('camera')} Carica la foto<input type="file" accept="image/*" data-photo="${k}" hidden></label>`}
 function readPhoto(file){return new Promise((res,rej)=>{if(!file||!/^image\//.test(file.type||'image/'))return rej('Il file non è un’immagine.');if(file.size>25e6)return rej('La foto è troppo grande (massimo 25 MB).');
   const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const m=1500,sc=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));
     const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res({url:c.toDataURL('image/png'),w:c.width,h:c.height})};img.onerror=()=>{URL.revokeObjectURL(u);rej('Non riesco ad aprire questa foto: prova con un JPG o un PNG.')};img.src=u})}
 function reportUI(){const L=makeLayout(),todo=STEPS.filter(s=>!s.report&&!stepDone(s)),ok=!todo.length;const helped=Object.values(S.tk).filter(s=>s&&s.helped).length;
-  return `<div class="rep">${STEPS[S.step].testa?testaHTML(STEPS[S.step]):''}<div class="card"><h4 style="margin-top:0">Copertina</h4><div class="g2">${txt('nome','Nome')}${txt('cognome','Cognome')}</div><div class="g2">${txt('classe','Classe')}${txt('docente','Docente di riferimento')}</div>
+  return `<div class="rep">${STEPS[S.step].scheda?testaHTML(STEPS[S.step]):''}<div class="card"><h4 style="margin-top:0">Copertina</h4><div class="g2">${txt('nome','Nome')}${txt('cognome','Cognome')}</div><div class="g2">${txt('classe','Classe')}${txt('docente','Docente di riferimento')}</div>
    <h4>Fasi completate</h4><ul class="checklist">${STEPS.filter(s=>!s.report).map(s=>`<li><i style="color:${stepDone(s)?'#14965c':'#d98a0b'}">${stepDone(s)?'✔':'•'}</i><span>${s.t}</span></li>`).join('')}</ul>
    ${ok?'<div class="note green">Tutte le fasi sono fatte: la relazione è pronta.</div>':`<div class="note red">Mancano ${todo.length} fasi: torna a “${todo[0].t}”.</div>`}
    ${helped?`<div class="note">In ${helped} passi hai visto il procedimento guidato: ripassali sul quaderno con la scheda di allenamento.</div>`:''}
-   <div class="opts" style="margin-top:14px"><button class="btn sun" id="docBtn" ${ok?'':'disabled'}>⬇ Scarica la relazione Word</button><button class="btn" id="trainBtn" ${ok?'':'disabled'}>✍️ Scheda di allenamento</button><button class="btn ghost" id="varBtn2">🎲 Nuova versione</button></div>
+   <div class="opts" style="margin-top:14px"><button class="btn sun" id="docBtn" ${ok?'':'disabled'}>${ic('download')} Scarica la relazione Word</button><button class="btn" id="trainBtn" ${ok?'':'disabled'}>${ic('pencil')} Scheda di allenamento</button><button class="btn ghost" id="varBtn2">${ic('shuffle')} Nuova versione</button></div>
    <p class="hint">Versione ${(S.variant||0)+1} · impaginazione: ${layoutName(L)}. La scheda di allenamento ha i tuoi calcoli da rifare a mano e un esercizio nuovo con le soluzioni in fondo: ogni volta che la scarichi i numeri cambiano.</p></div>
-   <div class="card"><h4 style="margin-top:0">I tuoi disegni a mano (facoltativi)</h4><p class="hint" style="margin-top:0">Fai i disegni sul quaderno con “Disegna con me”, fotografali e caricali: entrano nella relazione accanto a quelli dell’app.</p>
+   <div class="card"><h4 style="margin-top:0">I tuoi disegni a mano (facoltativi)</h4><p class="hint" style="margin-top:0">Esegui i disegni sul quaderno seguendo il “Disegno guidato”, fotografali e caricali: entrano nella relazione accanto a quelli dell’app.</p>
    <div class="g2">${Object.keys(PH).map(k=>`<div class="phbox"><b>${PH[k]}</b><div id="ph_${k}">${photoInner(k)}</div></div>`).join('')}</div></div>
-   <div class="card"><h4 style="margin-top:0">Anteprima della copertina</h4><img class="logo-img" alt="I.I.S.S. Archimede" src="assets/logo.png" onerror="this.src='data:image/png;base64,'+LOGO_B64"><p style="text-align:center;font-weight:800;margin:10px 0">PROGETTO IMPIANTO A PANNELLI SOLARI PER UN SERVIZIO COMBINATO</p>
-   ${figBox(sceneHouse(D,{cut:true,L:true,title:V('ct',['Progetto impianto a pannelli solari','Impianto solare termico combinato','Pannelli solari per ACS e riscaldamento','Energia dal sole per la casa']),sub:D.loc}),'')}
+   <div class="card"><h4 style="margin-top:0">Anteprima della copertina</h4><img class="logo-img" alt="I.I.S.S. Archimede" src="./assets/logo.png" onerror="this.src='data:image/png;base64,'+LOGO_B64"><p style="text-align:center;font-weight:800;margin:10px 0">PROGETTO IMPIANTO A PANNELLI SOLARI PER UN SERVIZIO COMBINATO</p>
+   ${figBox(figImpianto(D,{mini:true}),'')}
    <p style="font-weight:800;margin:10px 0 0">ALUNNO: ${xesc((S.cognome+' '+S.nome).toUpperCase())}<br>CLASSE: ${xesc(S.classe)}<br>DOCENTE DI RIFERIMENTO: ${xesc(S.docente)}</p></div></div>`}
 function fileBase(){const nm=`${S.cognome}_${S.nome}`.trim().replace(/\s+/g,'_').replace(/[^\wÀ-ÿ_-]/g,'');return nm&&nm!=='_'?'_'+nm:''}
 async function withBusy(msg,fn){if(BUSY)return;BUSY=true;const bx=document.createElement('div');bx.className='busy';bx.innerHTML=`<div class="bx"><div class="spinner"></div><div id="bmsg">${msg}</div></div>`;document.body.appendChild(bx);
@@ -325,7 +329,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.photo){const k=t.dataset.photo,f=t.files&&t.files[0];t.value='';if(!f)return;try{const p=await readPhoto(f);PHOTOS[k]=p;try{await idbSet('ph_'+k,p)}catch(er){toast('La foto resta solo finché non chiudi la pagina.')}const el=$('#ph_'+k);if(el)el.innerHTML=photoInner(k);toast('Foto caricata: andrà nella relazione.')}catch(er){toast(typeof er==='string'?er:'Non riesco a leggere la foto.')}return}
   if(RUNNING)return;
   if(t.tagName==='SELECT'&&t.dataset.k){const k=t.dataset.k;S[k]=t.value===''?null:t.value;
-    if(k==='regione'){S.prov=null;S.Tp=null;S.coef=null;delete S.bad.Tp}if(k==='prov'&&S.regione&&S.prov&&REGIONI[S.regione].p[S.prov]!=null){S.Tp=REGIONI[S.regione].p[S.prov];delete S.bad.Tp}return render()}
+    if(k==='prov'){S.coef=null;if(S.prov&&PROVINCE[S.prov]){S.Tp=REGIONI[PROVINCE[S.prov].reg].p[S.prov];delete S.bad.Tp}else S.Tp=null}return render()}
   if(t.dataset.k&&t.type==='checkbox'){S[t.dataset.k]=t.checked;return refreshDyn()}
   if(t.dataset.k&&t.tagName==='INPUT'&&t.dataset.t!=='s'&&t.type!=='range'){clearTimeout(_inT);refreshDyn()}});
 document.addEventListener('toggle',e=>{const t=e.target;if(!t.classList)return;if(t.classList.contains('more')){S.tipsOpen=t.open;save()}if(t.classList.contains('paper')){S.paperOpen=t.open;save()}if(t.classList.contains('testa')){S.testaOpen=t.open;save()}},true);
